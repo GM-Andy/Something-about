@@ -1,0 +1,568 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="TrackShift: Condition-Aware Tyre Degradation Inference, by Vart." />
+  <title>TrackShift: Vart</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Archivo+Narrow:wght@400;500;600;700&family=Caveat+Brush&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --blue:#2C2CDC;
+      --blue-deep:#1B1BB0;
+      --orange:#F2A03A;
+      --orange-deep:#E89321;
+      --red:#E83A2A;
+      --red-deep:#B7281C;
+      --cream:#F4E9D6;
+      --paper:#F5F2EA;
+      --ink:#0E0E14;
+      --scale:1;
+    }
+
+    *{box-sizing:border-box}
+    html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111;color:var(--ink)}
+    body{font-family:'Archivo Narrow',Arial,sans-serif;display:flex;align-items:center;justify-content:center}
+    button,a{font:inherit}
+    #deck{position:relative;width:1920px;height:1080px;flex:0 0 auto;transform:scale(var(--scale));transform-origin:center}
+    .slide{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;background:var(--paper);display:none}
+    .slide.active{display:block}
+    .grain::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(rgba(0,0,0,.065) 1px,transparent 1px),radial-gradient(rgba(255,255,255,.07) 1px,transparent 1px);background-size:3px 3px,5px 5px;background-position:0 0,1px 2px;mix-blend-mode:multiply;opacity:.55;z-index:20}
+    .display{font-family:'Alfa Slab One',Georgia,serif;text-transform:uppercase;line-height:.9;letter-spacing:.005em}
+    .mono{font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.16em}
+    .script{font-family:'Caveat Brush',cursive}
+    .shadow{color:var(--blue);text-shadow:3px 3px 0 var(--red)}
+    .shadow-orange{color:var(--orange);text-shadow:3px 3px 0 var(--red),6px 6px 0 var(--red-deep)}
+    .frame{position:absolute;inset:48px;border:6px solid currentColor;pointer-events:none}
+    .topbar{height:86px;padding:0 88px;display:flex;align-items:center;justify-content:space-between;background:var(--blue);color:var(--cream);border-bottom:6px solid var(--ink);font:22px 'DM Mono',monospace;letter-spacing:.16em;text-transform:uppercase}
+    .topbar.light{background:transparent;color:var(--ink)}
+    .topbar .page{color:var(--orange)}
+    .slide-title{margin:0;font:76px/.95 'Alfa Slab One',Georgia,serif;text-transform:uppercase;color:var(--blue);text-shadow:2px 2px 0 var(--red);letter-spacing:.002em}
+    .title-row{padding:54px 88px 34px;border-bottom:6px solid var(--ink);display:flex;justify-content:space-between;align-items:flex-end;gap:60px}
+    .title-row .kicker{font:22px 'DM Mono',monospace;letter-spacing:.18em;text-transform:uppercase;white-space:nowrap}
+    .content{padding:48px 88px 58px}
+    .body{font-size:29px;line-height:1.32;font-weight:500}
+    .small{font-size:23px;line-height:1.32}
+    .tiny{font:18px/1.35 'DM Mono',monospace;letter-spacing:.04em}
+    .caption{font:20px/1.35 'DM Mono',monospace;letter-spacing:.04em}
+    .equation{font:50px/1.15 'DM Mono',monospace;letter-spacing:-.035em}
+    .equation.lg{font-size:66px}
+    .equation sub,.equation sup{font-size:.52em;line-height:0}
+    .rule{height:5px;background:var(--ink)}
+    .paper-card{border:5px solid var(--ink);background:var(--cream);padding:28px;box-shadow:5px 5px 0 var(--red)}
+    .blue-card{border:5px solid var(--ink);background:var(--blue);color:var(--cream);padding:30px}
+    .tag{display:inline-block;border:3px solid currentColor;border-radius:999px;padding:8px 18px;font:18px 'DM Mono',monospace;letter-spacing:.16em;text-transform:uppercase}
+    .placeholder{height:100%;min-height:160px;border:5px dashed var(--ink);background:repeating-linear-gradient(-45deg,rgba(44,44,220,.045),rgba(44,44,220,.045) 18px,transparent 18px,transparent 36px);display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;font:21px/1.45 'DM Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--blue)}
+    .arrow{font-family:'DM Mono',monospace;color:var(--red);font-weight:700}
+    .footerline{position:absolute;left:88px;right:88px;bottom:34px;display:flex;justify-content:space-between;align-items:center;font:17px 'DM Mono',monospace;letter-spacing:.16em;text-transform:uppercase}
+    .footerline::before{content:"";position:absolute;left:0;right:0;top:-16px;height:3px;background:currentColor}
+    .accent{color:var(--orange)}
+
+    /* 01 */
+    .cover{background:var(--blue);color:var(--cream)}
+    .cover .cover-meta{position:absolute;top:82px;left:88px;right:88px;display:flex;justify-content:space-between;align-items:center;font:21px 'DM Mono',monospace;letter-spacing:.18em;text-transform:uppercase}
+    .cover .cover-meta .pill{border:3px solid var(--cream);border-radius:999px;padding:9px 22px}
+    .cover .cover-body{position:absolute;left:100px;top:250px;width:1120px}
+    .cover h1{margin:0;font:150px/.83 'Alfa Slab One',Georgia,serif;text-transform:uppercase;color:var(--orange);text-shadow:4px 4px 0 var(--red),8px 8px 0 var(--red-deep)}
+    .cover h2{margin:46px 0 0;max-width:1180px;font:54px/1.02 'Alfa Slab One',Georgia,serif;text-transform:uppercase;color:var(--cream)}
+    .cover .subtitle{position:absolute;left:100px;bottom:145px;max-width:1280px;font-size:30px;line-height:1.35;font-weight:500}
+    .cover .trajectory{position:absolute;right:105px;top:210px;width:500px;height:610px}
+    .cover .trajectory svg{width:100%;height:100%}
+    .cover .cover-foot{position:absolute;left:100px;right:100px;bottom:80px;display:flex;justify-content:space-between;font:20px 'DM Mono',monospace;letter-spacing:.19em;text-transform:uppercase}
+
+    /* 02 */
+    .problem-grid{display:grid;grid-template-columns:1.12fr .88fr;gap:54px;height:700px}
+    .problem-left{display:flex;flex-direction:column;justify-content:center}
+    .problem-left .equation{padding:42px 28px;border-top:6px solid var(--ink);border-bottom:6px solid var(--ink);color:var(--blue)}
+    .problem-left .definition{margin-top:25px;font-size:25px;line-height:1.35}
+    .problem-left .objective{margin-top:32px;padding:25px 30px;background:var(--blue);color:var(--cream);border:5px solid var(--ink);font-size:29px;line-height:1.3}
+    .problem-right{display:grid;grid-template-rows:1fr auto;gap:18px}
+
+    /* 03 */
+    .triad{display:grid;grid-template-columns:repeat(3,1fr);border:6px solid var(--ink);margin-bottom:34px}
+    .triad .cell{padding:28px 30px;border-right:6px solid var(--ink);min-height:150px}
+    .triad .cell:nth-child(2){background:var(--blue);color:var(--cream)}
+    .triad .cell:last-child{border-right:0}
+    .triad h3{margin:0 0 12px;font:34px 'Alfa Slab One',Georgia,serif;text-transform:uppercase;color:var(--orange);text-shadow:2px 2px 0 var(--red)}
+    .triad p{margin:0;font-size:26px}
+    .age-lower{display:grid;grid-template-columns:1.2fr .8fr;gap:42px;height:380px}
+    .age-lower .eqbox{display:flex;flex-direction:column;justify-content:center;border-top:6px solid var(--ink);border-bottom:6px solid var(--ink);padding:25px 0}
+    .state-formula{color:var(--blue)}
+    .state-formula .equation{font-size:43px;line-height:1.28}
+    .formula-cont{display:inline-block;padding-left:120px}
+    .formula-key{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:35px}
+    .formula-key div{border-top:4px solid var(--ink);padding-top:11px}
+    .formula-key strong{display:block;font:25px 'DM Mono',monospace;color:var(--red)}
+    .formula-key span{font-size:20px;line-height:1.12}
+
+    /* 04 */
+    .literature{display:flex;flex-direction:column;gap:18px}
+    .lit-row{display:grid;grid-template-columns:250px 1fr 190px;gap:28px;align-items:center;border-top:4px solid var(--ink);padding-top:18px}
+    .lit-row .crop{height:130px;border:4px dashed var(--ink);display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;font:16px/1.3 'DM Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--blue);background:var(--cream)}
+    .lit-row h3{margin:0 0 8px;font:31px 'Alfa Slab One',Georgia,serif;color:var(--blue);text-transform:uppercase}
+    .lit-row p{margin:0;font-size:25px;line-height:1.25}
+    .lit-row .kind{font:19px 'DM Mono',monospace;letter-spacing:.1em;text-transform:uppercase;text-align:right;color:var(--orange);background:var(--blue);padding:16px 14px;border:4px solid var(--ink)}
+
+    /* 05 */
+    .gap-slide{background:var(--cream)}
+    .gap-flow{margin:18px 145px 0;border-top:6px solid var(--ink);border-bottom:6px solid var(--ink);padding:20px 0}
+    .flow-label{font:22px 'DM Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--red);margin-bottom:14px}
+    .flowline{display:grid;align-items:center;font:34px/1.1 'Alfa Slab One',Georgia,serif;text-transform:uppercase;color:var(--blue)}
+    .flowline.existing{grid-template-columns:1fr 120px 1.25fr}
+    .flowline.ours{grid-template-columns:1fr 70px 1.05fr 70px 1.35fr}
+    .flowline .box{border:5px solid var(--ink);padding:13px 20px;background:var(--paper)}
+    .flowline.ours .box.focus{background:var(--blue);color:var(--cream)}
+    .flow-connector{height:5px;background:var(--red)}
+    .validation-drop{width:470px;margin:6px 0 0 auto;display:flex;flex-direction:column;align-items:center;gap:1px;font:16px 'DM Mono',monospace;letter-spacing:.07em;text-transform:uppercase;color:var(--red)}
+    .validation-drop .validation-label{width:100%;border:4px solid var(--ink);background:var(--paper);padding:7px 12px;text-align:center;color:var(--blue)}
+    .gap-bottom{margin:19px 145px 0;display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center}
+    .gap-bottom .claim{font:31px/1.08 'Alfa Slab One',Georgia,serif;text-transform:uppercase;color:var(--blue)}
+    .gap-bottom .blue-card{padding:20px 24px;font-size:25px}
+
+    /* 06 */
+    .system-slide{background:var(--paper)}
+    .architecture{display:flex;flex-direction:column;align-items:center;height:770px;padding-top:10px}
+    .arch-box{border:4px solid var(--ink);background:var(--cream);padding:9px 21px;min-width:360px;text-align:center;font:21px/1.08 'Alfa Slab One',Georgia,serif;text-transform:uppercase;color:var(--blue)}
+    .arch-box.blue{background:var(--blue);color:var(--cream)}
+    .arch-arrow{font:25px/1 'DM Mono',monospace;color:var(--red);margin:3px 0}
+    .arch-three{display:grid;grid-template-columns:repeat(3,220px);gap:45px;position:relative}
+    .arch-three .arch-box{min-width:0}
+    .arch-three::before{content:"";position:absolute;left:125px;right:125px;top:-18px;height:4px;background:var(--ink)}
+    .arch-three::after{content:"";position:absolute;left:50%;top:-18px;width:4px;height:18px;background:var(--ink)}
+    .arch-connect{width:574px;height:13px;border-bottom:4px solid var(--ink);border-left:4px solid var(--ink);border-right:4px solid var(--ink);margin:0 auto 4px}
+
+    /* 07 */
+    .data-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;border:6px solid var(--ink);height:450px}
+    .data-layer{padding:34px 35px;border-right:6px solid var(--ink)}
+    .data-layer:last-child{border-right:0}
+    .data-layer:nth-child(2){background:var(--blue);color:var(--cream)}
+    .data-layer h3{margin:0 0 25px;font:46px/1 'Alfa Slab One',Georgia,serif;text-transform:uppercase;color:var(--orange);text-shadow:2px 2px 0 var(--red)}
+    .data-layer p{font-size:28px;line-height:1.55;margin:0}
+    .data-bottom{margin-top:27px;display:grid;grid-template-columns:1fr 360px;gap:30px;align-items:stretch}
+    .data-claim{border-top:6px solid var(--ink);border-bottom:6px solid var(--ink);display:flex;align-items:center;padding:17px 0;font:31px/1.08 'Alfa Slab One',Georgia,serif;text-transform:uppercase;color:var(--blue)}
+    .fastf1{border:5px dashed var(--ink);padding:16px;display:flex;flex-direction:column;justify-content:center;text-align:center;background:var(--cream)}
+    .fastf1 strong{font:30px 'Alfa Slab One',Georgia,serif;color:var(--blue);text-transform:uppercase}
+    .fastf1 a{color:var(--blue);font:16px/1.4 'DM Mono',monospace;word-break:break-all;margin-top:12px}
+    .slide-7 .title-row{padding-top:40px;padding-bottom:24px}
+    .slide-7 .slide-title{font-size:62px;line-height:.9}
+    .slide-7 .content{padding-top:32px}
+    .slide-7 .data-grid{height:380px}
+    .slide-7 .data-layer{padding:28px 30px}
+    .slide-7 .data-layer h3{font-size:40px;margin-bottom:20px}
+    .slide-7 .data-layer p{font-size:25px;line-height:1.42}
+    .slide-7 .data-bottom{margin-top:20px}
+    .slide-7 .data-claim{font-size:27px}
+    .slide-7 .fastf1 .small{font-size:19px}
+
+    /* 08 */
+    .model-compare{display:grid;grid-template-columns:1fr 1fr;border:6px solid var(--ink);height:365px}
+    .model-panel{padding:48px 48px;display:flex;flex-direction:column;justify-content:center}
+    .model-panel + .model-panel{background:var(--blue);color:var(--cream);border-left:6px solid var(--ink)}
+    .model-panel .equation{font-size:52px}
+    .model-panel + .model-panel .equation{color:var(--orange)}
+    .model-panel p{font:22px 'DM Mono',monospace;letter-spacing:.1em;text-transform:uppercase;margin:24px 0 0}
+    .workload-bottom{display:grid;grid-template-columns:.9fr 1.1fr;gap:38px;margin-top:30px}
+    .hypothesis{font:34px/1.1 'Alfa Slab One',Georgia,serif;text-transform:uppercase;color:var(--blue);border-top:6px solid var(--ink);padding-top:21px}
+    .proxies{display:flex;flex-direction:column;gap:12px}
+    .proxy-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+    .proxy{border:4px solid var(--ink);padding:14px 12px;font:18px/1.18 'DM Mono',monospace;letter-spacing:.05em;text-transform:uppercase;background:var(--cream);display:flex;align-items:center}
+
+    /* 09 */
+    .state-model{display:grid;grid-template-columns:1.25fr .75fr;gap:55px}
+    .equations-stack{display:flex;flex-direction:column;gap:35px;justify-content:center}
+    .equation-band{border-top:6px solid var(--ink);border-bottom:6px solid var(--ink);padding:34px 20px;color:var(--blue)}
+    .definitions{background:var(--blue);color:var(--cream);border:6px solid var(--ink);padding:34px}
+    .definitions p{font-size:28px;line-height:1.45;margin:0 0 16px}
+    .definitions .reset{margin-top:28px;border-top:4px solid var(--cream);padding-top:25px;font:30px 'Alfa Slab One',Georgia,serif;text-transform:uppercase;color:var(--orange)}
+
+    /* 10 */
+    .robust-grid{display:grid;grid-template-columns:1fr 1fr;gap:55px;height:430px}
+    .mini-plot{border:5px solid var(--ink);padding:28px;background:var(--cream)}
+    .mini-plot h3{margin:0;font:35px 'Alfa Slab One',Georgia,serif;text-transform:uppercase;color:var(--blue)}
+    .mini-plot svg{width:100%;height:250px;margin-top:15px}
+    .mini-plot p{margin:0;font:23px 'DM Mono',monospace;letter-spacing:.08em;text-transform:uppercase}
+    .robust-bottom{margin-top:35px;display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}
+    .robust-bottom .statement{font:38px/1.1 'Alfa Slab One',Georgia,serif;text-transform:uppercase;color:var(--blue)}
+    .robust-bottom .method{background:var(--blue);color:var(--orange);border:5px solid var(--ink);padding:25px 30px;font:34px 'Alfa Slab One',Georgia,serif;text-transform:uppercase;text-shadow:2px 2px 0 var(--red)}
+
+    /* 11 */
+    .transfer-grid{display:grid;grid-template-columns:1fr 1fr;border:6px solid var(--ink);height:455px}
+    .transfer-side{padding:30px 42px}
+    .transfer-side:last-child{background:var(--blue);color:var(--cream);border-left:6px solid var(--ink)}
+    .transfer-side h3{margin:0 0 23px;font:43px 'Alfa Slab One',Georgia,serif;text-transform:uppercase;color:var(--orange);text-shadow:2px 2px 0 var(--red)}
+    .steps{display:flex;flex-direction:column;gap:9px}
+    .step{display:flex;align-items:center;gap:16px;font-size:25px}
+    .step .num{font:26px 'Alfa Slab One',Georgia,serif;color:var(--orange)}
+    .transfer-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:24px}
+    .metric{border:5px solid var(--ink);padding:20px;text-align:center;background:var(--cream);font:27px 'Alfa Slab One',Georgia,serif;text-transform:uppercase;color:var(--blue)}
+
+    /* 12 */
+    .experiment-line{display:grid;grid-template-columns:repeat(4,1fr);gap:34px;align-items:stretch;margin-top:15px}
+    .experiment-card{position:relative;border:5px solid var(--ink);padding:28px;min-height:215px;background:var(--cream)}
+    .experiment-card:nth-child(3){background:var(--blue);color:var(--cream)}
+    .experiment-card:not(:last-child)::after{content:"";position:absolute;right:-34px;top:102px;width:34px;height:5px;background:var(--red);z-index:3}
+    .experiment-card .b{font:20px 'DM Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--orange)}
+    .experiment-card h3{margin:18px 0 0;font:31px/1.05 'Alfa Slab One',Georgia,serif;text-transform:uppercase;color:var(--blue)}
+    .experiment-card:nth-child(3) h3{color:var(--cream)}
+    .evaluation{display:grid;grid-template-columns:1.1fr .9fr;gap:45px;margin-top:34px}
+    .eval-primary{background:var(--blue);color:var(--cream);border:5px solid var(--ink);padding:28px;font:32px 'Alfa Slab One',Georgia,serif;text-transform:uppercase}
+    .eval-secondary{border-top:5px solid var(--ink);padding-top:18px;font:23px/1.55 'DM Mono',monospace;text-transform:uppercase;letter-spacing:.07em}
+    .criterion{margin-top:26px;font:31px 'Alfa Slab One',Georgia,serif;text-transform:uppercase;color:var(--blue)}
+
+    /* 13 */
+    .output-grid{display:grid;grid-template-columns:1.32fr .68fr;gap:45px;height:610px}
+    .chart-box{border:6px solid var(--ink);background:var(--cream);padding:24px 28px 20px}
+    .chart-box svg{width:100%;height:510px}
+    .output-context{display:flex;flex-direction:column;gap:15px}
+    .context-row{border:4px solid var(--ink);padding:17px 20px;background:var(--paper);font:21px/1.25 'DM Mono',monospace;letter-spacing:.04em;text-transform:uppercase}
+    .context-row:first-child{background:var(--blue);color:var(--cream)}
+    .illustrative{margin-top:auto;padding:17px;border:4px solid var(--ink);background:var(--orange);font:18px 'DM Mono',monospace;letter-spacing:.08em;text-transform:uppercase;text-align:center}
+
+    /* 14 */
+    .scope-grid{display:grid;grid-template-columns:1.4fr .8fr .8fr;border:6px solid var(--ink);height:505px}
+    .scope-col{padding:36px 38px;border-right:6px solid var(--ink)}
+    .scope-col:last-child{border-right:0}
+    .scope-col:nth-child(2){background:var(--blue);color:var(--cream)}
+    .scope-col h3{margin:0 0 30px;font:48px 'Alfa Slab One',Georgia,serif;text-transform:uppercase;color:var(--orange);text-shadow:2px 2px 0 var(--red)}
+    .scope-col ul{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:14px;font-size:27px}
+    .scope-col li{padding-left:27px;position:relative}
+    .scope-col li::before{content:"■";position:absolute;left:0;color:var(--red);font-size:14px;top:8px}
+    .scope-line{margin-top:35px;border-top:6px solid var(--ink);padding-top:24px;font:38px/1.12 'Alfa Slab One',Georgia,serif;text-transform:uppercase;color:var(--blue)}
+
+    /* 15 */
+    .references{background:var(--blue);color:var(--cream)}
+    .references .topbar{border-bottom-color:var(--cream)}
+    .references .slide-title{color:var(--orange);text-shadow:2px 2px 0 var(--red)}
+    .references .title-row{border-bottom-color:var(--cream)}
+    .refs-grid{display:grid;grid-template-columns:1.35fr .65fr;gap:70px;padding:42px 88px 72px}
+    .refs-grid h3{font:31px 'Alfa Slab One',Georgia,serif;text-transform:uppercase;color:var(--orange);margin:0 0 22px}
+    .ref{margin-bottom:24px;padding-bottom:18px;border-bottom:3px solid rgba(244,233,214,.7)}
+    .ref p{font-size:24px;line-height:1.3;margin:0}
+    .ref .url{font:14px/1.35 'DM Mono',monospace;letter-spacing:.01em;color:var(--orange);word-break:break-all;margin-top:6px}
+    .references .footerline{color:var(--cream)}
+
+    #controls{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:100;display:flex;align-items:center;gap:8px;background:#000;color:#fff;padding:7px 9px;border-radius:999px;opacity:.72}
+    #controls:hover,#controls:focus-within{opacity:1}
+    #controls button{width:auto;height:30px;border:0;border-radius:999px;background:transparent;color:#fff;cursor:pointer;font:11px 'DM Mono',monospace;letter-spacing:.08em;padding:0 10px}
+    #controls button:hover{background:rgba(255,255,255,.15)}
+    #counter{font:12px 'DM Mono',monospace;padding:0 8px;min-width:65px;text-align:center}
+
+    @media print{
+      @page{size:1920px 1080px;margin:0}
+      html,body{width:auto;height:auto;overflow:visible;background:none;display:block}
+      #deck{width:1920px;height:auto;transform:none!important}
+      .slide,.slide.active{display:block!important;position:relative;inset:auto;width:1920px;height:1080px;break-after:page;page-break-after:always}
+      .slide:last-child{break-after:auto;page-break-after:auto}
+      #controls{display:none!important}
+    }
+  </style>
+</head>
+<body>
+  <main id="deck" aria-label="TrackShift presentation">
+
+    <section class="slide cover grain active" aria-label="Slide 1 - Title">
+      <div class="frame"></div>
+      <div class="cover-meta"><span class="pill">VART</span><span>TRACKSHIFT 2026</span><span class="pill">01 / 15</span></div>
+      <div class="cover-body">
+        <h1>TRACKSHIFT</h1>
+        <h2>Condition-Aware Tyre<br>Degradation Inference</h2>
+      </div>
+      <div class="trajectory" aria-hidden="true">
+        <svg viewBox="0 0 500 610" fill="none">
+          <path d="M78 556C65 457 157 415 117 327C76 238 145 98 270 101C375 104 444 187 391 277C346 353 222 321 215 413C208 508 352 495 423 424" stroke="#F4E9D6" stroke-width="8" stroke-linecap="round"/>
+          <path d="M97 559C86 466 180 424 138 321C103 234 168 126 267 124C350 122 411 190 367 260C323 330 206 305 190 407C176 503 323 529 437 449" stroke="#F2A03A" stroke-width="4" stroke-dasharray="18 18" stroke-linecap="round"/>
+          <circle cx="215" cy="413" r="16" fill="#F2A03A" stroke="#E83A2A" stroke-width="8"/>
+        </svg>
+      </div>
+      <div class="subtitle">Estimating latent tyre performance from practice data, then validating it against race pace.</div>
+      <div class="cover-foot"><span>AI MOTORSPORT INTELLIGENCE · TRACKSHIFT 2026</span><span>VART</span></div>
+    </section>
+
+    <section class="slide grain" aria-label="Slide 2 - The estimation problem">
+      <div class="topbar"><span>THE ESTIMATION PROBLEM</span><span class="page">02 / 15</span><span>VART</span></div>
+      <div class="title-row"><h2 class="slide-title">Lap time is the observation used<br>to infer tyre state.</h2><span class="kicker">LATENT STATE</span></div>
+      <div class="content problem-grid">
+        <div class="problem-left">
+          <div class="equation">y<sub>t</sub> = P<sub>t</sub> + F<sub>t</sub> + T<sub>t</sub> + C<sub>t</sub> + W<sub>t</sub> + D<sub>t</sub> + ε<sub>t</sub></div>
+          <div class="definition">observed lap time = baseline pace + fuel + track evolution + traffic + weather/conditions + tyre state + residual error</div>
+          <div class="objective">The objective is to infer the latent tyre state while accounting for variables that also move lap time.</div>
+        </div>
+        <div class="problem-right">
+          <div class="placeholder">INSERT ASSET<br><br>Cappello &amp; Hoegh degradation plot<br>Figure 1 · uploaded paper · page 4</div>
+          <div class="caption">Example: observed F1 lap times contain both degradation and non-degradation dynamics.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide grain" aria-label="Slide 3 - Why tyre age alone is insufficient">
+      <div class="topbar"><span>AGE ≠ STATE</span><span class="page">03 / 15</span><span>VART</span></div>
+      <div class="title-row"><h2 class="slide-title">Tyre age is one input to a richer<br>degradation state.</h2><span class="kicker">PHYSICAL BASIS</span></div>
+      <div class="content">
+        <div class="triad">
+          <div class="cell"><h3>Age</h3><p>Number of completed laps</p></div>
+          <div class="cell"><h3>State</h3><p>Wear + thermal history + workload</p></div>
+          <div class="cell"><h3>Performance</h3><p>Grip and achievable lap time</p></div>
+        </div>
+        <div class="age-lower">
+          <div class="eqbox">
+            <div class="state-formula">
+              <div class="equation">z<sub>t</sub> = f(A<sub>t</sub>, H<sub>t</sub><sup>thermal</sup>,<br><span class="formula-cont">E<sub>t</sub><sup>cum</sup>, c, X<sub>t</sub>)</span></div>
+              <div class="formula-key"><div><strong>A<sub>t</sub></strong><span>tyre age</span></div><div><strong>H<sub>t</sub></strong><span>thermal history</span></div><div><strong>E<sub>t</sub><sup>cum</sup></strong><span>workload</span></div><div><strong>c</strong><span>compound</span></div><div><strong>X<sub>t</sub></strong><span>conditions</span></div></div>
+            </div>
+          </div>
+          <div>
+            <div class="placeholder">INSERT ASSET<br><br>West &amp; Limebeer thermodynamic tyre-model figure<br>tread + carcass temperature states</div>
+            <div class="caption" style="margin-top:14px">West &amp; Limebeer, IFAC PapersOnLine, 2020.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide grain" aria-label="Slide 4 - What has already been done">
+      <div class="topbar"><span>PRIOR ART</span><span class="page">04 / 15</span><span>VART</span></div>
+      <div class="title-row"><h2 class="slide-title">The literature already covers<br>important pieces of the problem.</h2><span class="kicker">3 FOUNDATIONS</span></div>
+      <div class="content literature">
+        <div class="lit-row">
+          <div class="crop">INSERT PAPER TITLE / AUTHORS CROP</div>
+          <div><h3>Cappello &amp; Hoegh, 2026</h3><p>Bayesian state-space modelling estimates latent tyre pace from public FastF1 timing data. Fuel is modelled explicitly; pit stops reset the latent state.</p></div>
+          <div class="kind">latent state</div>
+        </div>
+        <div class="lit-row">
+          <div class="crop">INSERT PAPER TITLE / AUTHORS CROP</div>
+          <div><h3>Todd et al., 2025</h3><p>Telemetry supports tyre-energy forecasting using deep learning/XGBoost, with explainability. Their data is Mercedes-AMG PETRONAS F1 team telemetry.</p></div>
+          <div class="kind">physical proxy</div>
+        </div>
+        <div class="lit-row">
+          <div class="crop">INSERT PAPER TITLE / AUTHORS CROP</div>
+          <div><h3>West &amp; Limebeer, 2020</h3><p>A thermodynamic/optimal-control model connects tyre grip to wear and temperature; overheating can accelerate wear.</p></div>
+          <div class="kind">physical model</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide gap-slide grain" aria-label="Slide 5 - The gap">
+      <div class="topbar"><span>THE GAP</span><span class="page">05 / 15</span><span>VART</span></div>
+      <div class="title-row"><h2 class="slide-title">Practice-to-race transfer remains<br>the open question.</h2><span class="kicker">TRANSFER</span></div>
+      <div class="gap-flow">
+        <div class="flow-label">EXISTING</div>
+        <div class="flowline existing"><span class="box">race data</span><span class="flow-connector"></span><span class="box">degradation estimate</span></div>
+        <div style="height:20px"></div>
+        <div class="flow-label">OUR TARGET</div>
+        <div class="flowline ours"><span class="box">practice data</span><span class="flow-connector"></span><span class="box focus">clean latent state</span><span class="flow-connector"></span><span class="box">race-condition prediction</span></div>
+        <div class="validation-drop"><span>│</span><span>↓</span><span class="validation-label">independent race data</span></div>
+      </div>
+      <div class="gap-bottom">
+        <div class="claim">Our proposed focus is practice-to-race transfer.</div>
+        <div class="blue-card body">The race session serves as an independent validation environment, fully separated from model training.</div>
+      </div>
+    </section>
+
+    <section class="slide system-slide grain" aria-label="Slide 6 - Proposed system">
+      <div class="topbar"><span>PROPOSED SYSTEM</span><span class="page">06 / 15</span><span>VART</span></div>
+      <div class="title-row"><h2 class="slide-title">A condition-aware latent-state model</h2><span class="kicker">ARCHITECTURE</span></div>
+      <div class="architecture">
+        <div class="arch-box blue">FastF1 / public data</div><div class="arch-arrow">↓</div>
+        <div class="arch-three"><div class="arch-box">timing</div><div class="arch-box">telemetry</div><div class="arch-box">weather</div></div>
+        <div class="arch-connect"></div>
+        <div class="arch-box">Lap quality filter</div><div class="arch-arrow">↓</div>
+        <div class="arch-box">Confounder estimation</div><div class="arch-arrow">↓</div>
+        <div class="arch-three"><div class="arch-box">fuel</div><div class="arch-box">track state</div><div class="arch-box">traffic</div></div>
+        <div class="arch-connect"></div>
+        <div class="arch-box blue">latent tyre state z<sub>t</sub></div><div class="arch-arrow">↓</div>
+        <div class="arch-box">degradation curve D(a|X)</div><div class="arch-arrow">↓</div>
+        <div class="arch-box">race-condition transfer</div><div class="arch-arrow">↓</div>
+        <div class="arch-box blue">Sunday validation</div>
+      </div>
+    </section>
+
+    <section class="slide slide-7 grain" aria-label="Slide 7 - Data">
+      <div class="topbar"><span>DATA</span><span class="page">07 / 15</span><span>VART</span></div>
+      <div class="title-row"><h2 class="slide-title">The public-data stack is sufficient<br>for a first scientific approximation.</h2><span class="kicker">OBSERVED / DERIVED / UNAVAILABLE</span></div>
+      <div class="content">
+        <div class="data-grid">
+          <div class="data-layer"><h3>Observed</h3><p>Lap/sector times · tyre compound · stint · pit stops · position · telemetry · weather</p></div>
+          <div class="data-layer"><h3>Derived</h3><p>Tyre age · clean-lap indicator · traffic proximity · track evolution · braking/acceleration · workload proxies</p></div>
+          <div class="data-layer"><h3>Unavailable</h3><p>Exact fuel mass · internal tyre temperature · pressure history · actual rubber mass loss</p></div>
+        </div>
+        <div class="data-bottom">
+          <div class="data-claim">Our target is a latent tyre-performance state, inferred separately from physical tyre wear.</div>
+          <div class="fastf1"><strong>FastF1</strong><span class="small">public timing, telemetry and session data</span><a href="https://docs.fastf1.dev/">docs.fastf1.dev</a></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide grain" aria-label="Slide 8 - What enters the model">
+      <div class="topbar"><span>MODEL INPUTS</span><span class="page">08 / 15</span><span>VART</span></div>
+      <div class="title-row"><h2 class="slide-title">We separate chronological age<br>from tyre workload.</h2><span class="kicker">AGE VS WORKLOAD</span></div>
+      <div class="content">
+        <div class="model-compare">
+          <div class="model-panel"><div class="equation">D<sub>t</sub> = f(A<sub>t</sub>)</div><p>Age-only baseline</p></div>
+          <div class="model-panel"><div class="equation">D<sub>t</sub> = f(A<sub>t</sub>, E<sub>t</sub><sup>cum</sup>, X<sub>t</sub>)</div><div class="equation" style="font-size:40px;margin-top:25px">E<sub>t</sub><sup>cum</sup> = ∑<sub>i=1</sub><sup>t</sup> E<sub>i</sub></div><p>where X<sub>t</sub> includes condition variables</p></div>
+        </div>
+        <div class="workload-bottom">
+          <div class="hypothesis">Hypothesis: cumulative tyre workload explains degradation more consistently than tyre age alone.</div>
+          <div class="proxies"><div class="proxy-row"><div class="proxy">braking intensity</div><div class="proxy">lateral acceleration</div><div class="proxy">high-energy corner exposure</div></div><div class="tiny">These public telemetry signals serve as workload proxies; direct tyre-energy measurements remain outside the dataset. Todd et al., 2025.</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide grain" aria-label="Slide 9 - The model">
+      <div class="topbar"><span>THE MODEL</span><span class="page">09 / 15</span><span>VART</span></div>
+      <div class="title-row"><h2 class="slide-title">Model tyre degradation as a latent state<br>evolving through time.</h2><span class="kicker">STATE SPACE</span></div>
+      <div class="content state-model">
+        <div class="equations-stack">
+          <div class="equation equation-band">y<sub>t</sub> = α<sub>t</sub> + γF<sub>t</sub> + ε<sub>t</sub></div>
+          <div class="equation equation-band">α<sub>t+1</sub> = α<sub>t</sub> + g(A<sub>t</sub>, E<sub>t</sub><sup>cum</sup>, X<sub>t</sub>) + η<sub>t</sub></div>
+        </div>
+        <div class="definitions">
+          <p><strong>y<sub>t</sub>:</strong> observed lap time</p>
+          <p><strong>α<sub>t</sub>:</strong> latent tyre-adjusted pace</p>
+          <p><strong>F<sub>t</sub>:</strong> fuel proxy</p>
+          <p><strong>X<sub>t</sub>:</strong> operating conditions</p>
+          <div class="reset">Pit stops reset the tyre state.</div>
+          <div class="tiny" style="margin-top:22px">Follows the Cappello &amp; Hoegh observation/state formulation.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide grain" aria-label="Slide 10 - Robustness to real-world observations">
+      <div class="topbar"><span>ROBUSTNESS</span><span class="page">10 / 15</span><span>VART</span></div>
+      <div class="title-row"><h2 class="slide-title">Only persistent pace changes should update<br>the degradation state.</h2><span class="kicker">PERSISTENT VS TRANSIENT</span></div>
+      <div class="content">
+        <div class="robust-grid">
+          <div class="mini-plot"><h3>Persistent change</h3><svg viewBox="0 0 700 250" fill="none" aria-hidden="true"><path d="M35 220H665M50 218C133 198 159 160 226 163C310 167 328 120 411 125C496 129 522 74 650 42" stroke="#2C2CDC" stroke-width="15" stroke-linecap="round"/><path d="M50 218C133 198 159 160 226 163C310 167 328 120 411 125C496 129 522 74 650 42" stroke="#E83A2A" stroke-width="5" stroke-dasharray="18 18"/></svg><p>Persistent deterioration: latent state</p></div>
+          <div class="mini-plot"><h3>Transient event</h3><svg viewBox="0 0 700 250" fill="none" aria-hidden="true"><path d="M35 220H665" stroke="#0E0E14" stroke-width="8"/><circle cx="90" cy="185" r="13" fill="#2C2CDC"/><circle cx="180" cy="171" r="13" fill="#2C2CDC"/><circle cx="290" cy="64" r="16" fill="#F2A03A" stroke="#E83A2A" stroke-width="8"/><circle cx="395" cy="180" r="13" fill="#2C2CDC"/><circle cx="505" cy="160" r="13" fill="#2C2CDC"/><circle cx="610" cy="176" r="13" fill="#2C2CDC"/></svg><p>Isolated anomalies: observation noise</p></div>
+        </div>
+        <div class="robust-bottom"><div class="statement">Driver mistakes and transient effects belong in the observation noise.</div><div class="method">Robust observation model + lap-quality filtering</div></div>
+      </div>
+    </section>
+
+    <section class="slide grain" aria-label="Slide 11 - Practice to race transfer">
+      <div class="topbar"><span>PRACTICE-TO-RACE</span><span class="page">11 / 15</span><span>VART</span></div>
+      <div class="title-row"><h2 class="slide-title">The model is evaluated on the condition<br>it was built to predict.</h2><span class="kicker">EXTERNAL VALIDATION</span></div>
+      <div class="content">
+        <div class="transfer-grid">
+          <div class="transfer-side"><h3>Before race</h3><div class="steps"><div class="step"><span class="num">01</span>Practice sessions</div><div class="step"><span class="arrow">↓</span>clean laps</div><div class="step"><span class="arrow">↓</span>infer degradation</div><div class="step"><span class="arrow">↓</span>condition-normalize</div><div class="step"><span class="arrow">↓</span>predict race curve</div></div></div>
+          <div class="transfer-side"><h3>After race</h3><div class="steps"><div class="step"><span class="num">01</span>Race observations</div><div class="step"><span class="arrow">↓</span>reconstructed race degradation</div><div class="step"><span class="arrow">↓</span>compare against prediction</div></div><div class="tiny" style="margin-top:45px">The race session becomes the external validation environment.</div></div>
+        </div>
+        <div class="transfer-metrics"><div class="metric">curve error</div><div class="metric">corrected lap-time error</div><div class="metric">uncertainty coverage</div></div>
+      </div>
+    </section>
+
+    <section class="slide grain" aria-label="Slide 12 - Experimental design">
+      <div class="topbar"><span>EXPERIMENTAL DESIGN</span><span class="page">12 / 15</span><span>VART</span></div>
+      <div class="title-row"><h2 class="slide-title">We will test whether each modelling layer<br>improves transfer.</h2><span class="kicker">ABLATION PLAN</span></div>
+      <div class="content">
+        <div class="experiment-line">
+          <div class="experiment-card"><div class="b">Baseline 1</div><h3>age only</h3></div>
+          <div class="experiment-card"><div class="b">Baseline 2</div><h3>age + fuel + track</h3></div>
+          <div class="experiment-card"><div class="b">Model 3</div><h3>latent state-space model</h3></div>
+          <div class="experiment-card"><div class="b">Model 4</div><h3>latent state + workload proxies</h3></div>
+        </div>
+        <div class="evaluation"><div class="eval-primary">Primary evaluation:<br><span class="accent">practice-to-race</span></div><div class="eval-secondary">Secondary:<br>leave-one-race-out<br>leave-one-circuit-out<br>cross-year evaluation</div></div>
+        <div class="criterion">A more complex model is retained only if it improves independent transfer.</div>
+      </div>
+    </section>
+
+    <section class="slide grain" aria-label="Slide 13 - What the user actually gets">
+      <div class="topbar"><span>OUTPUT</span><span class="page">13 / 15</span><span>VART</span></div>
+      <div class="title-row"><h2 class="slide-title">Output: a degradation curve with its<br>operating context and uncertainty.</h2><span class="kicker">MOCK OUTPUT</span></div>
+      <div class="content output-grid">
+        <div class="chart-box">
+          <svg viewBox="0 0 1050 510" fill="none" role="img" aria-label="Illustrative degradation curve with uncertainty band and race observations">
+            <path d="M100 35V430H1000" stroke="#0E0E14" stroke-width="6"/>
+            <path d="M120 387C236 378 300 350 394 325C511 293 601 257 688 197C795 122 889 106 982 75L982 144C887 160 804 182 705 240C610 298 514 342 397 366C298 387 224 408 120 416Z" fill="#2C2CDC" opacity=".18"/>
+            <path d="M120 401C236 392 301 369 398 344C512 314 603 274 696 219C801 157 890 134 982 110" stroke="#2C2CDC" stroke-width="12" stroke-linecap="round"/>
+            <path d="M776 46V430" stroke="#E83A2A" stroke-width="6" stroke-dasharray="16 16"/>
+            <circle cx="173" cy="398" r="12" fill="#F2A03A" stroke="#0E0E14" stroke-width="5"/><circle cx="315" cy="360" r="12" fill="#F2A03A" stroke="#0E0E14" stroke-width="5"/><circle cx="472" cy="328" r="12" fill="#F2A03A" stroke="#0E0E14" stroke-width="5"/><circle cx="615" cy="282" r="12" fill="#F2A03A" stroke="#0E0E14" stroke-width="5"/><circle cx="746" cy="235" r="12" fill="#F2A03A" stroke="#0E0E14" stroke-width="5"/><circle cx="881" cy="150" r="12" fill="#F2A03A" stroke="#0E0E14" stroke-width="5"/>
+            <text x="14" y="260" transform="rotate(-90 14 260)" fill="#0E0E14" font-family="DM Mono" font-size="22" letter-spacing="2">ESTIMATED LAP-TIME PENALTY</text>
+            <text x="430" y="485" fill="#0E0E14" font-family="DM Mono" font-size="22" letter-spacing="2">TYRE AGE / DISTANCE</text>
+            <text x="790" y="72" fill="#B7281C" font-family="DM Mono" font-size="18">DEGRADATION THRESHOLD</text>
+          </svg>
+        </div>
+        <div class="output-context">
+          <div class="context-row">Compound: C3</div>
+          <div class="context-row">Conditions: race-normalized</div>
+          <div class="context-row">Estimated degradation: ___ s/lap</div>
+          <div class="context-row">Uncertainty: ___</div>
+          <div class="context-row">Expected performance at lap 20: ___</div>
+          <div class="illustrative">Illustrative output: to be generated during implementation.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide grain" aria-label="Slide 14 - Feasibility and scope">
+      <div class="topbar"><span>FEASIBILITY &amp; SCOPE</span><span class="page">14 / 15</span><span>VART</span></div>
+      <div class="title-row"><h2 class="slide-title">A 24-hour implementation can be staged<br>from baseline to research contribution.</h2><span class="kicker">MODULAR DELIVERY</span></div>
+      <div class="content">
+        <div class="scope-grid">
+          <div class="scope-col"><h3>Core</h3><ul><li>FastF1 ingestion</li><li>clean-lap filtering</li><li>fuel/track correction</li><li>state-space model</li><li>practice-to-race validation</li></ul></div>
+          <div class="scope-col"><h3>Extension</h3><ul><li>telemetry-derived workload proxies</li></ul></div>
+          <div class="scope-col"><h3>Stretch</h3><ul><li>hierarchical multi-race model</li></ul></div>
+        </div>
+        <div class="scope-line">The architecture is deliberately modular: the scientifically necessary component remains independent of the stretch components.</div>
+      </div>
+    </section>
+
+    <section class="slide references grain" aria-label="Slide 15 - References">
+      <div class="topbar"><span>REFERENCES</span><span class="page">15 / 15</span><span>VART</span></div>
+      <div class="title-row"><h2 class="slide-title">References</h2><span class="kicker">PRIMARY LITERATURE + DATA</span></div>
+      <div class="refs-grid">
+        <div>
+          <h3>Primary literature</h3>
+          <div class="ref"><p>Cappello, C. &amp; Hoegh, A. (2026). <em>A State-Space Approach to Modeling Tire Degradation in Formula 1 Racing.</em></p><div class="url">DOI / URL:</div></div>
+          <div class="ref"><p>Todd, J. et al. (2025). <em>Explainable Time Series Prediction of Tyre Energy in Formula One Race Strategy.</em></p><div class="url">https://arxiv.org/abs/2501.04067</div></div>
+          <div class="ref"><p>West, W. J. &amp; Limebeer, D. J. N. (2020). <em>Optimal Tyre Management of a Formula One car.</em></p><div class="url">DOI / URL:</div></div>
+          <div class="ref"><p>Heilmeier, A. et al. (2020). <em>Virtual Strategy Engineer: Using Artificial Neural Networks for Making Race Strategy Decisions in Circuit Motorsport.</em></p><div class="url">DOI / URL:</div></div>
+        </div>
+        <div>
+          <h3>Data</h3>
+          <div class="ref"><p>FastF1</p><div class="url">https://docs.fastf1.dev/</div></div>
+          <div class="ref"><p>Pirelli public technical material</p><div class="url">DOI / URL:</div></div>
+        </div>
+      </div>
+      <div class="footerline"><span>TRACKSHIFT · CONDITION-AWARE TYRE DEGRADATION INFERENCE</span><span>AI MOTORSPORT INTELLIGENCE · TRACKSHIFT 2026</span></div>
+    </section>
+
+  </main>
+
+  <nav id="controls" aria-label="Slide controls">
+    <button id="prev" aria-label="Previous slide">PREV</button>
+    <span id="counter" aria-live="polite">01 / 15</span>
+    <button id="next" aria-label="Next slide">NEXT</button>
+  </nav>
+
+  <script>
+    (() => {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const counter = document.getElementById('counter');
+      let index = 0;
+      const pad = n => String(n).padStart(2, '0');
+      const fit = () => {
+        const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+        document.documentElement.style.setProperty('--scale', String(scale));
+      };
+      const show = next => {
+        index = Math.max(0, Math.min(slides.length - 1, next));
+        slides.forEach((slide, i) => slide.classList.toggle('active', i === index));
+        counter.textContent = `${pad(index + 1)} / ${pad(slides.length)}`;
+        history.replaceState(null, '', `#${index + 1}`);
+      };
+      document.getElementById('prev').addEventListener('click', () => show(index - 1));
+      document.getElementById('next').addEventListener('click', () => show(index + 1));
+      document.addEventListener('keydown', event => {
+        if (['ArrowRight', 'PageDown', ' '].includes(event.key)) { event.preventDefault(); show(index + 1); }
+        if (['ArrowLeft', 'PageUp'].includes(event.key)) { event.preventDefault(); show(index - 1); }
+        if (event.key === 'Home') { event.preventDefault(); show(0); }
+        if (event.key === 'End') { event.preventDefault(); show(slides.length - 1); }
+      });
+      window.addEventListener('resize', fit);
+      const hash = Number(location.hash.replace('#', ''));
+      fit();
+      show(Number.isFinite(hash) && hash > 0 ? hash - 1 : 0);
+    })();
+  </script>
+</body>
+</html>
